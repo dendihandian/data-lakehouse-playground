@@ -1,0 +1,84 @@
+name: dlp
+services:
+  rustfs:
+    build: ./services/rustfs
+    container_name: dlp_rustfs
+    restart: always
+    environment:
+      - RUSTFS_ACCESS_KEY=${RUSTFS_ACCESS_KEY:?set it in .env}
+      - RUSTFS_SECRET_KEY=${RUSTFS_SECRET_KEY:?set it in .env}
+      - RUSTFS_ADDRESS=:9000
+      - RUSTFS_CONSOLE_ENABLE=true
+      - RUSTFS_CONSOLE_ADDRESS=:9001
+      - RUSTFS_REGION=us-east-1
+      - RUSTFS_BOOTSTRAP_ENDPOINT=http://rustfs:9000
+      - RUSTFS_OBS_LOG_DIRECTORY=
+    ports:
+      - "${RUSTFS_PORT}:9000"
+      - "${RUSTFS_CONSOLE_PORT}:9001"
+    volumes:
+      - ./services/rustfs/.volume:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:9000/health/ready"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks:
+      - dlp_network
+
+  catalog_db:
+    build: ./services/catalog_db
+    container_name: dlp_catalog_db
+    restart: always
+    environment:
+      - POSTGRES_USER=lakekeeper
+      - POSTGRES_PASSWORD=${CATALOG_DB_PASSWORD:?set it in .env}
+      - POSTGRES_DB=lakekeeper
+    volumes:
+      - ./services/catalog_db/.volume:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "lakekeeper", "-d", "lakekeeper"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks:
+      - dlp_network
+
+  lakekeeper_migrate:
+    build: ./services/lakekeeper
+    container_name: dlp_lakekeeper_migrate
+    restart: "no"
+    command: ["migrate"]
+    environment:
+      - LAKEKEEPER__PG_DATABASE_URL_WRITE=postgresql://lakekeeper:${CATALOG_DB_PASSWORD:?set it in .env}@catalog_db:5432/lakekeeper
+      - LAKEKEEPER__PG_ENCRYPTION_KEY=${LAKEKEEPER_ENCRYPTION_KEY:?set it in .env}
+    depends_on:
+      catalog_db:
+        condition: service_healthy
+    networks:
+      - dlp_network
+
+  lakekeeper:
+    build: ./services/lakekeeper
+    container_name: dlp_lakekeeper
+    restart: always
+    command: ["serve"]
+    environment:
+      - LAKEKEEPER__PG_DATABASE_URL_WRITE=postgresql://lakekeeper:${CATALOG_DB_PASSWORD:?set it in .env}@catalog_db:5432/lakekeeper
+      - LAKEKEEPER__PG_ENCRYPTION_KEY=${LAKEKEEPER_ENCRYPTION_KEY:?set it in .env}
+    ports:
+      - "${LAKEKEEPER_PORT}:8181"
+    healthcheck:
+      test: ["CMD", "/home/nonroot/lakekeeper", "healthcheck"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    depends_on:
+      lakekeeper_migrate:
+        condition: service_completed_successfully
+    networks:
+      - dlp_network
+
+networks:
+  dlp_network:
+    driver: bridge
