@@ -1,0 +1,16 @@
+# dlt settings. Secrets come from the environment, see ingest.py.
+
+[runtime]
+log_level = "WARNING"
+dlthub_telemetry = false
+
+# Register the Iceberg tables in Lakekeeper. Lakekeeper signs each S3 request,
+# because RustFS cannot hand out temporary credentials.
+[iceberg_catalog]
+iceberg_catalog_type = "rest"
+
+[iceberg_catalog.iceberg_catalog_config]
+type = "rest"
+uri = "http://lakekeeper:8181/catalog"
+warehouse = "lakehouse"
+py-io-impl = "pyiceberg.io.fsspec.FsspecFileIO"

@@ -1,0 +1,16 @@
+name: lakehouse
+version: "1.0.0"
+profile: lakehouse
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+
+models:
+  lakehouse:
+    # Tables, not views: DuckDB would store views in its own SQL dialect, which
+    # other engines reading the catalog cannot run.
+    +materialized: table
+    silver:
+      +schema: silver
+    gold:
+      +schema: gold

@@ -1,0 +1,17 @@
+version: 2
+
+models:
+  - name: user_traffic
+    description: One row per page view.
+    columns:
+      - name: id
+        data_tests: [unique, not_null]
+      - name: accessed_at
+        data_tests: [not_null]
+  - name: product
+    description: One row per product, in its latest state.
+    columns:
+      - name: id
+        data_tests: [unique, not_null]
+      - name: price
+        data_tests: [not_null]

@@ -79,6 +79,29 @@ services:
     networks:
       - dlp_network
 
+  pipeline:
+    build:
+      context: ./services/pipeline/src
+      dockerfile: ../Dockerfile
+    container_name: dlp_pipeline
+    restart: always
+    environment:
+      - POSTGREST_URL=${PIPELINE_POSTGREST_URL}
+      - PIPELINE_INTERVAL_MINUTES=${PIPELINE_INTERVAL_MINUTES}
+      - RUSTFS_ACCESS_KEY=${RUSTFS_ACCESS_KEY:?set it in .env}
+      - RUSTFS_SECRET_KEY=${RUSTFS_SECRET_KEY:?set it in .env}
+    volumes:
+      - ./services/pipeline/src:/app
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      rustfs:
+        condition: service_healthy
+      lakekeeper:
+        condition: service_healthy
+    networks:
+      - dlp_network
+
 networks:
   dlp_network:
     driver: bridge

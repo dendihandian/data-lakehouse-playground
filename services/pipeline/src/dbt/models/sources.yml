@@ -1,0 +1,12 @@
+version: 2
+
+sources:
+  - name: bronze
+    description: Raw tables loaded by dlt from the PostgreSQL playground's REST API.
+    database: lake
+    schema: bronze
+    tables:
+      - name: user_traffic
+        description: Page views. New rows are appended on each load.
+      - name: product
+        description: Products. Changed rows are updated in place, by id.

@@ -1,0 +1,33 @@
+# dbt runs in DuckDB and reads and writes Iceberg tables through Lakekeeper.
+lakehouse:
+  target: lakehouse
+  outputs:
+    lakehouse:
+      type: duckdb
+      path: ":memory:"
+      threads: 1
+      settings:
+        extension_directory: /opt/duckdb
+      extensions:
+        - httpfs
+        - iceberg
+      # DuckDB does not support remote signing, so it reads and writes RustFS
+      # with its own keys.
+      secrets:
+        - type: s3
+          key_id: "{{ env_var('RUSTFS_ACCESS_KEY') }}"
+          secret: "{{ env_var('RUSTFS_SECRET_KEY') }}"
+          endpoint: rustfs:9000
+          url_style: path
+          use_ssl: false
+          region: us-east-1
+      attach:
+        - path: lakehouse
+          alias: lake
+          type: iceberg
+          options:
+            endpoint: http://lakekeeper:8181/catalog
+            authorization_type: none
+            access_delegation_mode: none
+      database: lake
+      schema: silver
