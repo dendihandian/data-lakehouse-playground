@@ -35,7 +35,7 @@ services:
       - POSTGRES_PASSWORD=${CATALOG_DB_PASSWORD:?set it in .env}
       - POSTGRES_DB=lakekeeper
     volumes:
-      - ./services/catalog_db/.volume:/var/lib/postgresql
+      - catalog_db_data:/var/lib/postgresql
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "lakekeeper", "-d", "lakekeeper"]
       interval: 5s
@@ -79,28 +79,8 @@ services:
     networks:
       - dlp_network
 
-  pipeline:
-    build:
-      context: ./services/pipeline/src
-      dockerfile: ../Dockerfile
-    container_name: dlp_pipeline
-    restart: always
-    environment:
-      - POSTGREST_URL=${PIPELINE_POSTGREST_URL}
-      - PIPELINE_INTERVAL_MINUTES=${PIPELINE_INTERVAL_MINUTES}
-      - RUSTFS_ACCESS_KEY=${RUSTFS_ACCESS_KEY:?set it in .env}
-      - RUSTFS_SECRET_KEY=${RUSTFS_SECRET_KEY:?set it in .env}
-    volumes:
-      - ./services/pipeline/src:/app
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    depends_on:
-      rustfs:
-        condition: service_healthy
-      lakekeeper:
-        condition: service_healthy
-    networks:
-      - dlp_network
+volumes:
+  catalog_db_data:
 
 networks:
   dlp_network:
