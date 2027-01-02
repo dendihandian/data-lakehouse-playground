@@ -1,4 +1,4 @@
-# dlt settings. Secrets come from the environment, see ingest.py.
+# dlt settings. Secrets come from the environment, see utils/ingest.py.
 
 [runtime]
 log_level = "WARNING"

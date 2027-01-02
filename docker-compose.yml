@@ -79,6 +79,22 @@ services:
     networks:
       - dlp_network
 
+  lakekeeper_setup:
+    build: ./services/lakekeeper_setup
+    container_name: dlp_lakekeeper_setup
+    restart: "no"
+    environment:
+      - RUSTFS_ACCESS_KEY=${RUSTFS_ACCESS_KEY:?set it in .env}
+      - RUSTFS_SECRET_KEY=${RUSTFS_SECRET_KEY:?set it in .env}
+      - LAKEKEEPER_PORT=${LAKEKEEPER_PORT}
+    depends_on:
+      rustfs:
+        condition: service_healthy
+      lakekeeper:
+        condition: service_healthy
+    networks:
+      - dlp_network
+
 volumes:
   catalog_db_data:
 

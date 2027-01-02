@@ -19,37 +19,40 @@ def print_table(rows, headers):
     typer.echo(tabulate(rows, headers=headers, tablefmt="simple_outline"))
 
 
-def run_ingest():
-    from ingest import ingest
+def run_ingest(tables=None):
+    from utils.ingest import ingest
 
-    counts = ingest()
+    counts = ingest(tables) if tables else ingest()
     print_table(sorted(counts.items()), ["Table", "New rows"])
 
 
-def run_transform(select=None):
-    from transform import transform
+def run_transform():
+    from utils.transform import transform
 
-    rows = transform(select)
-    if rows:
-        print_table(rows, ["Node", "Type", "Status"])
-    else:
-        typer.echo("No dbt models or tests matched.")
+    print_table(transform(), ["Table", "Rows"])
 
 
 @app.command()
-def ingest():
-    """Load new rows from PostgREST into the bronze tables with dlt."""
-    run_ingest()
-
-
-@app.command()
-def transform(
-    select: Annotated[
-        str | None, typer.Option(help="dbt selector, for example `gold` or `product+`.")
+def ingest(
+    table: Annotated[
+        list[str] | None,
+        typer.Option(help="Bronze table to load, for example `product`. Repeat for more. Default: all."),
     ] = None,
 ):
-    """Build and test the silver and gold tables with dbt."""
-    run_transform(select)
+    """Load new rows from PostgREST into the bronze tables with dlt."""
+    from utils.ingest import TABLES
+
+    if unknown := sorted(set(table or ()) - set(TABLES)):
+        raise typer.BadParameter(
+            f"{', '.join(unknown)}. Choose from {', '.join(TABLES)}.", param_hint="--table"
+        )
+    run_ingest(table)
+
+
+@app.command()
+def transform():
+    """Rebuild and check the silver and gold tables."""
+    run_transform()
 
 
 @app.command()

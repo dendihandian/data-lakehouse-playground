@@ -19,6 +19,6 @@ select
     os,
     browser,
     language
-from {{ source('bronze', 'user_traffic') }}
+from bronze.user_traffic
 -- A load that is retried can append the same rows twice: keep one of each.
 qualify row_number() over (partition by id order by _dlt_load_id desc) = 1
